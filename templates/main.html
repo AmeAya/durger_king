@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}
+    <title>Durger King</title>
+{% endblock title %}
+{% block content %}
+    <div align="center">
+        {% if user.is_authenticated %}
+            <table>
+                <tbody>
+                    {% for food_row in foods %}
+                        <tr>
+                            {% for food in food_row %}
+                                <td>
+                                    {% if food.image %}
+                                        <img src="{{ food.image.url }}">
+                                    {% else %}
+                                        <img src="{% static 'images/banana.png' %}" style="width: 100%">
+                                    {% endif %}
+                                    <h3>{{ food.name }}</h3>
+                                    <h5>{{ food.price }} $</h5>
+                                    <div class="control_btn_containers" id="control_container_{{ food.pk }}">
+                                        {% if food.quantity == 0 %}
+                                            <button class="add_btn" onclick="add_food({{ food.pk }})">
+                                                Add
+                                            </button>
+                                        {% else %}
+                                            <button class="minus_btn" onclick="minus_quantity(${food_id})">
+                                                -
+                                            </button>
+                                            <span class="quantity" id="food_quantity_${food_id}">
+                                                {{ food.quantity }}
+                                            </span>
+                                            <button class="plus_btn" onclick="plus_quantity(${food_id})">
+                                                +
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <button class="make_order" onclick="make_order()">
+                Make Order
+            </button>
+
+            <br>
+
+            <a href="{% url 'logout_url' %}">
+                <button>
+                    Log Out
+                </button>
+            </a>
+        {% else %}
+            <h3>You must log in first!</h3>
+            <a href="{% url 'login_url' %}">
+                <button>
+                    Log In
+                </button>
+            </a>
+        {% endif %}
+    </div>
+    <script>
+        function add_food(food_id) {
+            const container = document.getElementById(`control_container_${food_id}`);
+            container.innerHTML = `
+                <button class="minus_btn" onclick="minus_quantity(${food_id})">
+                    -
+                </button>
+                <span class="quantity" id="food_quantity_${food_id}">
+                    1
+                </span>
+                <button class="plus_btn" onclick="plus_quantity(${food_id})">
+                    +
+                </button>
+            `;
+
+            fetch('/api/cart', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: JSON.stringify({
+                    'action': 'add',
+                    'food_id': food_id,
+                })
+            })
+        }
+
+        function minus_quantity(food_id) {
+            const span = document.getElementById(`food_quantity_${food_id}`);
+            let quantity = parseInt(span.innerHTML);
+            quantity -= 1;
+            if (quantity <= 0) {
+                const container = document.getElementById(`control_container_${food_id}`);
+                container.innerHTML = `
+                    <button class="add_btn" onclick="add_food(${food_id})">
+                        Add
+                    </button>
+                `;
+            } else {
+                span.innerHTML = quantity;
+            }
+
+            fetch('/api/cart', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: JSON.stringify({
+                    'action': 'minus',
+                    'food_id': food_id,
+                })
+            })
+        }
+
+        function plus_quantity(food_id) {
+            const span = document.getElementById(`food_quantity_${food_id}`);
+            let quantity = parseInt(span.innerHTML);
+            quantity += 1;
+            span.innerHTML = quantity;
+
+            fetch('/api/cart', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: JSON.stringify({
+                    'action': 'plus',
+                    'food_id': food_id,
+                })
+            })
+        }
+
+        function make_order() {
+
+        }
+    </script>
+{% endblock content %}
